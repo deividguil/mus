@@ -1,14 +1,7 @@
-// Mus sin conexión: primero red y, si no hay, la copia guardada.
-// Los datos (rest/v1) no pasan por aquí: los guarda la propia app en el móvil.
-const CACHE = 'mus-v1';
-self.addEventListener('install', e => self.skipWaiting());
-self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
-self.addEventListener('fetch', e => {
-  const url = new URL(e.request.url);
-  if (e.request.method !== 'GET' || url.pathname.includes('/rest/v1/') || !url.protocol.startsWith('http')) return;
-  e.respondWith(
-    fetch(e.request)
-      .then(r => { if (r.ok || r.type === 'opaque') { const copy = r.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)); } return r; })
-      .catch(() => caches.match(e.request).then(r => r || caches.match(e.request, { ignoreSearch: true })))
-  );
-});
+// La cartilla se ha mudado a apps.panosfera.com/mus: este service worker se borra solo.
+self.addEventListener('install', () => self.skipWaiting());
+self.addEventListener('activate', e => e.waitUntil(
+  caches.keys().then(ks => Promise.all(ks.map(k => caches.delete(k))))
+    .then(() => self.registration.unregister())
+    .then(() => self.clients.matchAll()).then(cs => cs.forEach(c => c.navigate('https://apps.panosfera.com/mus/' + new URL(c.url).search)))
+));
